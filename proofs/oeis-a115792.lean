@@ -14,31 +14,20 @@ lemma T_pos (n : ℕ) : 1 ≤ T (n + 2) := by
     have e : n + 1 + 2 = n + 3 := by ring
     rw [e]; omega
 
-lemma ceil_eq (k : ℤ) (hk : 1 ≤ k) :
-    ⌈((k : ℚ) - 1) ^ 2 / (4 * (k : ℚ))⌉ = (k + 2) / 4 := by
-  have h1 : 4 * ((k + 2) / 4) ≤ k + 2 := by omega
-  have h2 : k + 2 < 4 * ((k + 2) / 4) + 4 := by omega
-  generalize (k + 2) / 4 = m at h1 h2
-  have hkq : (0 : ℚ) < 4 * (k : ℚ) := by
-    have : (1 : ℚ) ≤ (k : ℚ) := by exact_mod_cast hk
-    linarith
-  rw [Int.ceil_eq_iff]
-  constructor
-  · rw [lt_div_iff₀ hkq]
-    have : (m - 1) * (4 * k) < (k - 1) ^ 2 := by nlinarith
-    exact_mod_cast this
-  · rw [div_le_iff₀ hkq]
-    have : (k - 1) ^ 2 ≤ m * (4 * k) := by nlinarith
-    exact_mod_cast this
-
 /-- The closed form `floor((T(n) + 2) / 4)` of the ceiling. -/
 def c (n : ℕ) : ℤ := ((T n : ℤ) + 2) / 4
 
 lemma a_eq (n : ℕ) : a (n + 2) = c (n + 2) := by
-  have h := ceil_eq (T (n + 2) : ℤ) (by exact_mod_cast T_pos n)
-  simp only [Int.cast_natCast] at h
+  have hk : (1 : ℚ) ≤ T (n + 2) := by exact_mod_cast T_pos n
+  have h1 : 4 * (((T (n + 2) : ℤ) + 2) / 4) ≤ T (n + 2) + 2 := by omega
+  have h2 : (T (n + 2) : ℤ) ≤ 4 * (((T (n + 2) : ℤ) + 2) / 4) + 1 := by omega
   unfold a c
-  exact h
+  generalize ((T (n + 2) : ℤ) + 2) / 4 = m at h1 h2
+  rw [Int.ceil_eq_iff, lt_div_iff₀ (by linarith), div_le_iff₀ (by linarith)]
+  have h1 : (4 * m : ℚ) ≤ T (n + 2) + 2 := by exact_mod_cast h1
+  have h2 : (T (n + 2) : ℚ) ≤ 4 * m + 1 := by exact_mod_cast h2
+  push_cast
+  constructor <;> nlinarith [mul_nonneg (by linarith : (0 : ℚ) ≤ T (n + 2)) (by linarith : (0 : ℚ) ≤ T (n + 2) - 2 - 4 * (m - 1)), mul_nonneg (by linarith : (0 : ℚ) ≤ T (n + 2)) (by linarith : (0 : ℚ) ≤ 4 * m - T (n + 2) + 1)]
 
 lemma per (n : ℕ) : T (n + 8) % 4 = T n % 4 ∧ T (n + 9) % 4 = T (n + 1) % 4 ∧
     T (n + 10) % 4 = T (n + 2) % 4 := by
@@ -87,16 +76,7 @@ lemma window (n : ℕ) :
   | zero => simp [c, T]
   | succ n ih =>
     have h := u_per n
-    have e1 : n + 1 + 10 = n + 11 := by ring
-    have e2 : n + 1 + 8 = n + 9 := by ring
-    have e3 : n + 1 + 7 = n + 8 := by ring
-    have e4 : n + 1 + 6 = n + 7 := by ring
-    have e5 : n + 1 + 5 = n + 6 := by ring
-    have e6 : n + 1 + 4 = n + 5 := by ring
-    have e7 : n + 1 + 3 = n + 4 := by ring
-    have e8 : n + 1 + 2 = n + 3 := by ring
-    have e9 : n + 1 + 1 = n + 2 := by ring
-    rw [e1, e2, e3, e4, e5, e6, e7, e8, e9]
+    simp only [Nat.add_assoc, Nat.reduceAdd] at *
     linarith
 
 end OMA.P115792
